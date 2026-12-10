@@ -11,6 +11,8 @@ section2:
 
 section3:
   section_title3: 3. Analyze Behavior
+  blank_frames: blank frames (joint not visible, left out of the metrics)
+  blank_frames_comment: "Frames whose joint is blank (not visible) - the metrics of that body part leave these frames out"
 
 section4:
   section_title4: 4. View Results

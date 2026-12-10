@@ -47,6 +47,11 @@ class Animal:
         self.bbox: np.ndarray = np.array(bbox)
         self.bbox_score: float = bbox_score
         self.keypoints: np.ndarray = np.array(keypoints)
+        if self.keypoints.dtype == object:
+            # 관절 있음을 켠 결과는 보이지 않는 관절을 빈칸(null → None)으로 쓴다.
+            # object 배열이면 좌표 계산이 TypeError 로 멈추므로 빈칸을 NaN 으로 읽는다.
+            # 빈칸이 없는 결과는 지금 배열 그대로다(옛 (0,0) 표기도 바꾸지 않는다).
+            self.keypoints = np.array(keypoints, dtype=float)
         self.keypoints_score: np.ndarray = np.array(keypoints_score)
         self.neck: np.ndarray = None
         self.centre: np.ndarray = None

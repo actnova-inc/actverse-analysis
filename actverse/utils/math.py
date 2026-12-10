@@ -21,4 +21,14 @@ def wrap_angle_180(angle: float) -> float:
 
 def moving_average(data, window_size):
     kernel = np.ones(window_size) / window_size
-    return np.convolve(data, kernel, mode="same")
+    values = np.asarray(data, dtype=float)
+    if np.isfinite(values).all():
+        return np.convolve(data, kernel, mode="same")
+    # 빈칸(NaN)이 있으면 창 안의 빈칸 아닌 값만 평균하고, 빈칸 자리는 빈칸으로 둔다(그래프가 그 구간을 끊어 그린다).
+    finite = np.isfinite(values)
+    sums = np.convolve(np.where(finite, values, 0.0), np.ones(window_size), mode="same")
+    counts = np.convolve(finite.astype(float), np.ones(window_size), mode="same")
+    with np.errstate(invalid="ignore", divide="ignore"):
+        averaged = sums / counts
+    averaged[~finite] = np.nan
+    return averaged

@@ -37,6 +37,7 @@ class Metric(TypedDict):
     cumulative_angle_change: list[float]
     angular_speed: list[float]
     timestamp: list[float]
+    # blank_duration: float — 빈칸 관절이 있었던 부위에만 생긴다(평균 속력에서 뺀 빈칸 구간 시간, 초)
 
 
 def create_metric(animal: Animal, body_part: str) -> Metric:
@@ -56,18 +57,35 @@ def create_metric(animal: Animal, body_part: str) -> Metric:
     return metric
 
 
+def _without_blank(value: float) -> float:
+    """합계에 더할 값. 빈칸(NaN)이면 0 이라 합계는 빈칸을 뺀 값이 된다."""
+    return value if np.isfinite(value) else 0.0
+
+
 def update_metric(metric: Metric, animal: Animal, previous: Animal, body_part: str):
-    """Append metric values using delta between current and previous observations."""
+    """Append metric values using delta between current and previous observations.
+
+    빈칸 관절(NaN)이 있는 결과: 이웃 프레임이 필요한 값(이동 거리·속력·각도 변화·각속도)은 두 프레임 중 하나라도
+    빈칸이면 NaN 이고, 누적값과 평균 속력은 빈칸을 뺀 값이다(평균 속력의 시간도 빈칸 구간을 뺀다).
+    """
     current_position = animal.get_keypoint(body_part)
     previous_position = previous.get_keypoint(body_part)
     distance_change = np.linalg.norm(current_position - previous_position)
-    cumulative_distance_change = (
-        metric["cumulative_distance_change"][-1] + distance_change
+    cumulative_distance_change = metric["cumulative_distance_change"][-1] + _without_blank(
+        distance_change
     )
-    speed = distance_change / (animal.timestamp - previous.timestamp)
+    dt = animal.timestamp - previous.timestamp
+    speed = distance_change / dt
+    if not np.isfinite(distance_change):
+        metric["blank_duration"] = metric.get("blank_duration", 0.0) + dt
     first_ts = metric["timestamp"][0]
-    elapsed_since_first_detection = max(1e-9, animal.timestamp - first_ts)
-    average_speed = cumulative_distance_change / elapsed_since_first_detection
+    if "blank_duration" not in metric:
+        elapsed_since_first_detection = max(1e-9, animal.timestamp - first_ts)
+        average_speed = cumulative_distance_change / elapsed_since_first_detection
+    else:
+        # 빈칸 구간을 뺀 시간. 그런 시간이 아직 없으면(처음부터 빈칸) 평균 속력도 빈칸이다.
+        observed = animal.timestamp - first_ts - metric["blank_duration"]
+        average_speed = cumulative_distance_change / observed if observed > 1e-9 else float("nan")
 
     metric["timestamp"].append(animal.timestamp)
     metric["position"].append(current_position)
@@ -83,7 +101,9 @@ def update_metric(metric: Metric, animal: Animal, previous: Animal, body_part: s
         dt = animal.timestamp - previous.timestamp
         angular_speed = calc_angular_speed(angle, prev_angle, dt)
         angle_change = ((angle - prev_angle + 180) % 360) - 180
-        cumulative_angle_change = metric["cumulative_angle_change"][-1] + angle_change
+        cumulative_angle_change = metric["cumulative_angle_change"][-1] + _without_blank(
+            angle_change
+        )
 
         metric["angle"].append(angle)
         metric["angle_change"].append(angle_change)
@@ -206,6 +226,16 @@ def measure_physical_metrics(
     except Exception:
         pass
     return metrics, sorted(list(animal_ids))
+
+
+def count_blank_frames(values) -> tuple[int, int]:
+    """(빈칸 프레임 수, 전체 프레임 수). values 는 한 부위의 position 목록(프레임마다 (x, y))이나 angle 목록이다.
+
+    빈칸 = 그 프레임에서 값이 NaN(관절 있음을 켠 결과의 보이지 않는 관절). 옛 (0,0) 표기는 빈칸으로 세지 않는다.
+    """
+    array = np.asarray(values, dtype=float)
+    blank = ~np.isfinite(array.reshape(len(array), -1)).all(axis=1) if len(array) else np.zeros(0, bool)
+    return int(blank.sum()), len(array)
 
 
 def calc_angular_speed(current_angle, previous_angle, time_interval):
