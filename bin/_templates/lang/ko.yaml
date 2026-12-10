@@ -11,6 +11,8 @@ section2:
 
 section3:
   section_title3: 3. 분석하기
+  blank_frames: 빈칸 프레임(관절이 보이지 않아 계산에서 뺀 프레임)
+  blank_frames_comment: "빈칸 관절(보이지 않는 관절)이 있는 프레임 수 — 그 부위의 지표는 이 프레임을 빼고 계산합니다"
 
 section4:
   section_title4: 4. 결과 보기
