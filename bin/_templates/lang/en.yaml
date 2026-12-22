@@ -47,3 +47,10 @@ section4:
       heatmap: Heatmap
       colorbar_high: High
       colorbar_low: Low
+
+section5:
+  section_title5: 5. Download Results
+  download_need: Run sections 3 and 4 in order to generate all eight graphs.
+  download_zip: results
+  download_done: Download started
+  download_fail: Download failed
