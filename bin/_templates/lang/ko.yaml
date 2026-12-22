@@ -47,3 +47,10 @@ section4:
       heatmap: 히트맵
       colorbar_high: 높음
       colorbar_low: 낮음
+
+section5:
+  section_title5: 5. 결과 다운로드
+  download_need: 3단계와 4단계를 순서대로 실행해 그래프 8개를 모두 그려 주세요.
+  download_zip: 결과
+  download_done: 다운로드를 시작했습니다
+  download_fail: 다운로드하지 못했습니다
