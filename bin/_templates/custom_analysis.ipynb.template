@@ -94,6 +94,15 @@
    ]
   },
   {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "assert ids, \"$no_animal\""
+   ]
+  },
+  {
    "cell_type": "markdown",
    "metadata": {},
    "source": [
