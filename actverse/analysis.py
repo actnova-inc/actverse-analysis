@@ -239,8 +239,11 @@ def count_blank_frames(values) -> tuple[int, int]:
 
 
 def calc_angular_speed(current_angle, previous_angle, time_interval):
-    """Compute angular velocity with wrap-around handling at +/-180 degrees."""
-    if current_angle - previous_angle > 180:  # np.pi
+    """Compute angular velocity with wrap-around handling at +/-180 degrees.
+
+    차이를 [-180, 180) 로 맞춘다. 정확히 +180 이면 -180 으로 보아 웹 그래프(wrapDegrees)와 같게 한다.
+    """
+    if current_angle - previous_angle >= 180:  # np.pi
         previous_angle += 360  # 2 * np.pi
     elif current_angle - previous_angle < -180:  # -np.pi:
         previous_angle -= 360  # 2 * np.pi
